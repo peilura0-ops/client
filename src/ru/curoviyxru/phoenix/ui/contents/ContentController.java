@@ -1,5 +1,4 @@
 package ru.curoviyxru.phoenix.ui.contents;
-
 import java.io.InputStream;
 import java.util.Vector;
 import javax.microedition.io.Connector;
@@ -156,20 +155,35 @@ public class ContentController {
         AppCanvas.instance.showPopup(tfaContent);
     }
 
-    public static void authWithToken(final String token, final boolean rememberMe) {
-        Midlet.instance.config.httpPost();
-        AppCanvas.instance.setProgress(true);
-        new Thread() {
-            public void run() {
-                Midlet.instance.config.rms_access_token = token;
-                if (rememberMe) {
+ public static void authWithToken(final String token, final boolean rememberMe) {
+    final String cleanToken = token == null ? "" : token.trim();
+
+    if (cleanToken.length() == 0) {
+        AppCanvas.instance.dropError("Ключ не введён");
+        return;
+    }
+
+    Midlet.instance.config.httpPost();
+    AppCanvas.instance.setProgress(true);
+
+    new Thread() {
+        public void run() {
+            try {
+                Midlet.instance.config.rms_access_token = cleanToken;
+                Midlet.instance.config.tryAuth();
+
+                if (rememberMe && VKConstants.account != null) {
                     Midlet.instance.config.saveToken();
                 }
-                Midlet.instance.config.tryAuth();
+            } catch (Throwable e) {
+                Logger.l(e);
+                AppCanvas.instance.dropError("Ошибка входа");
+            } finally {
                 AppCanvas.instance.setProgress(false);
             }
-        }.start();
-    }
+        }
+    }.start();
+}
 
     public static void authorize(final Field LF, PasswordField PF, final ListItem RM, ListItem TKN) {
         if (TKN.marked()) {
