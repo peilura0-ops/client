@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout VK4ME with submodules
         uses: actions/checkout@v4
@@ -41,7 +42,7 @@ jobs:
           unzip -q /tmp/proguard.zip -d .build/proguard
           PROGUARD_JAR="$(find .build/proguard -name proguard.jar -print -quit)"
           test -n "$PROGUARD_JAR"
-          echo "PROGUARD_JAR=$PROGUARD_JAR" >> "$GITHUB_ENV"
+          echo "PROGUARD_JAR=$PWD/$PROGUARD_JAR" >> "$GITHUB_ENV"
 
       - name: Prepare sources
         run: |
@@ -50,10 +51,14 @@ jobs:
           test -d j2vk/src
           test -d j2vk/json-org/src
           test -f nokiaui.jar
+
           rm -rf build classes dist
           mkdir -p build/assets classes dist
+
           find src j2vk/src j2vk/json-org/src -type f -name '*.java' > build/sources.txt
+
           node .build/j2me-template/sdk/preprocess.js $(cat build/sources.txt)
+
           rsync -a --exclude='*.java' --exclude='res/emoji/**' src/ build/assets/
           rsync -a --exclude='*.java' j2vk/src/ build/assets/
           rsync -a --exclude='*.java' j2vk/json-org/src/ build/assets/
@@ -61,26 +66,61 @@ jobs:
       - name: Compile Java ME
         run: |
           set -e
-          API=.build/j2me-template/sdk/lib
+          API="$PWD/.build/j2me-template/sdk/lib"
+
           CP="$API/cldc11.jar:$API/midp20.jar:$API/jsr120.jar:$API/jsr135.jar:$API/jsr177_crypto.jar:$API/jsr179.jar:$API/jsr184.jar:$API/jsr211.jar:$API/jsr226.jar:$API/jsr234.jar:$API/jsr256.jar:$API/jsr75_file.jar:$API/jsr75_pim.jar:$API/jsr82.jar:$PWD/nokiaui.jar"
-          javac -encoding UTF-8 -source 1.3 -target 1.3 -Xlint:-options -bootclasspath "$CP" -d classes @build/sources.txt
-          echo "API_CP=$CP" >> "$GITHUB_ENV"
+
+          javac -encoding UTF-8 \
+            -source 1.3 \
+            -target 1.3 \
+            -Xlint:-options \
+            -bootclasspath "$CP" \
+            -d classes \
+            @build/sources.txt
+
+          echo "API_PATH=$API" >> "$GITHUB_ENV"
 
       - name: Package JAR and JAD
         run: |
           set -e
+
           python3 - <<'PY'
           from pathlib import Path
+
           lines = Path('Application Descriptor').read_text(encoding='utf-8').splitlines()
-          lines = [x for x in lines if not x.startswith(('MIDlet-Jar-URL:', 'MIDlet-Jar-Size:'))]
-          Path('build/MANIFEST.MF').write_bytes(('\r\n'.join(lines) + '\r\n\r\n').encode())
+          lines = [
+              x for x in lines
+              if not x.startswith(('MIDlet-Jar-URL:', 'MIDlet-Jar-Size:'))
+          ]
+
+          Path('build/MANIFEST.MF').write_bytes(
+              ('\r\n'.join(lines) + '\r\n\r\n').encode()
+          )
           PY
+
           cp -a build/assets/. classes/
           jar cfm build/input.jar build/MANIFEST.MF -C classes .
+
           {
             echo "-injars $PWD/build/input.jar"
             echo "-outjars $PWD/dist/latest.jar"
-            echo "-libraryjars $API_CP"
+
+            echo "-libraryjars $API_PATH/cldc11.jar"
+            echo "-libraryjars $API_PATH/midp20.jar"
+            echo "-libraryjars $API_PATH/jsr120.jar"
+            echo "-libraryjars $API_PATH/jsr135.jar"
+            echo "-libraryjars $API_PATH/jsr177_crypto.jar"
+            echo "-libraryjars $API_PATH/jsr179.jar"
+            echo "-libraryjars $API_PATH/jsr184.jar"
+            echo "-libraryjars $API_PATH/jsr211.jar"
+            echo "-libraryjars $API_PATH/jsr226.jar"
+            echo "-libraryjars $API_PATH/jsr234.jar"
+            echo "-libraryjars $API_PATH/jsr256.jar"
+            echo "-libraryjars $API_PATH/jsr75_file.jar"
+            echo "-libraryjars $API_PATH/jsr75_pim.jar"
+            echo "-libraryjars $API_PATH/jsr82.jar"
+            echo "-libraryjars $PWD/nokiaui.jar"
+
             echo "-dontshrink"
             echo "-dontoptimize"
             echo "-dontobfuscate"
@@ -89,15 +129,30 @@ jobs:
             echo "-keep public class ru.curoviyxru.phoenix.midlet.Midlet"
             echo "-dontnote"
           } > build/proguard.pro
+
           java -jar "$PROGUARD_JAR" @build/proguard.pro
+
           python3 - <<'PY'
           from pathlib import Path
+
           size = Path('dist/latest.jar').stat().st_size
+
           lines = Path('Application Descriptor').read_text(encoding='utf-8').splitlines()
-          lines = [x for x in lines if not x.startswith(('MIDlet-Jar-URL:', 'MIDlet-Jar-Size:'))]
-          lines += ['MIDlet-Jar-URL: latest.jar', f'MIDlet-Jar-Size: {size}']
-          Path('dist/latest.jad').write_bytes(('\r\n'.join(lines) + '\r\n').encode())
+          lines = [
+              x for x in lines
+              if not x.startswith(('MIDlet-Jar-URL:', 'MIDlet-Jar-Size:'))
+          ]
+
+          lines += [
+              'MIDlet-Jar-URL: latest.jar',
+              f'MIDlet-Jar-Size: {size}'
+          ]
+
+          Path('dist/latest.jad').write_bytes(
+              ('\r\n'.join(lines) + '\r\n').encode()
+          )
           PY
+
           jar tf dist/latest.jar | grep -Fx 'ru/curoviyxru/phoenix/midlet/Midlet.class'
           test -s dist/latest.jad
 
