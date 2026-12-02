@@ -28,19 +28,17 @@ jobs:
           choco install ant -y
           ant -version
 
-      - name: Prepare NetBeans build properties
+      - name: Prepare NetBeans user directory
         shell: pwsh
         run: |
-          $netbeans = "$env:RUNNER_TEMP\netbeans"
-          New-Item -ItemType Directory -Force "$netbeans" | Out-Null
-          "netbeans.user=$netbeans" | Out-File "$netbeans\build.properties" -Encoding ASCII
-          "netbeans.user=$netbeans" | Out-File "$env:GITHUB_ENV" -Append -Encoding ASCII
-          "user.properties.file=$netbeans\build.properties" | Out-File "$env:GITHUB_ENV" -Append -Encoding ASCII
+          $netbeans = Join-Path $env:RUNNER_TEMP "netbeans"
+          New-Item -ItemType Directory -Force $netbeans | Out-Null
+          "netbeans.user=$netbeans" | Out-File (Join-Path $netbeans "build.properties") -Encoding ASCII
+          Write-Host "NetBeans user directory: $netbeans"
 
       - name: Check project structure
         shell: pwsh
         run: |
-          Write-Host "Checking project files..."
           @(
             "build.xml",
             "nbproject/build-impl.xml",
@@ -53,10 +51,14 @@ jobs:
 
       - name: Build project
         shell: pwsh
-        continue-on-error: true
         run: |
-          ant -f build.xml jar 2>&1 | Tee-Object build-log.txt
-          "ANT_EXIT_CODE=$LASTEXITCODE" | Out-File "$env:GITHUB_ENV" -Append -Encoding ASCII
+          $netbeans = Join-Path $env:RUNNER_TEMP "netbeans"
+          ant "-Dnetbeans.user=$netbeans" -f build.xml jar 2>&1 | Tee-Object build-log.txt
+          $buildExitCode = $LASTEXITCODE
+          Write-Host "Ant exit code: $buildExitCode"
+          if ($buildExitCode -ne 0) {
+            exit $buildExitCode
+          }
 
       - name: Save build log
         if: always()
@@ -72,8 +74,8 @@ jobs:
         with:
           name: java-me-build
           path: |
-            dist/*.jar
-            dist/*.jad
-            build/*.jar
-            build/*.jad
-          if-no-files-found: ignore
+            dist/**/*.jar
+            dist/**/*.jad
+            build/**/*.jar
+            build/**/*.jad
+          if-no-files-found: warn
