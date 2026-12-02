@@ -63,13 +63,7 @@ public void tryAuth() {
     }
 }
 
-    public void tryAuth() {
-        httpPost();
-        String to = rms_access_token;
-        if (to == null) {
-            ContentController.logout();
-            return;
-        }
+    
         try {
             VKConstants.account = new Account(to);
             ContentController.loggedIn();
