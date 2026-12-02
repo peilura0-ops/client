@@ -78,8 +78,8 @@ jobs:
           cp -a build/assets/. classes/
           jar cfm build/input.jar build/MANIFEST.MF -C classes .
           {
-            echo "-injars build/input.jar"
-            echo "-outjars dist/latest.jar"
+            echo "-injars $PWD/build/input.jar"
+            echo "-outjars $PWD/dist/latest.jar"
             echo "-libraryjars $API_CP"
             echo "-dontshrink"
             echo "-dontoptimize"
