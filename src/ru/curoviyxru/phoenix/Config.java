@@ -23,57 +23,43 @@ import ru.curoviyxru.phoenix.ui.contents.ContentController;
 public class Config {
 
     public static boolean hasEmojis;
+    public static String lastAuthError = null;
 
-public static String lastAuthError = null;
+    public void tryAuth() {
+        httpPost();
 
-public void tryAuth() {
-    httpPost();
+        String to = rms_access_token;
 
-    String to = rms_access_token;
+        if (to == null) {
+            lastAuthError = "Токен отсутствует";
+            ContentController.logout();
+            return;
+        }
 
-    if (to == null) {
-        lastAuthError = "Токен отсутствует";
-        ContentController.logout();
-        return;
-    }
+        to = to.trim();
 
-    to = to.trim();
+        if (to.length() == 0) {
+            lastAuthError = "Токен пустой";
+            VKConstants.account = null;
+            ContentController.logError();
+            return;
+        }
 
-    if (to.length() == 0) {
-        lastAuthError = "Токен пустой";
-        VKConstants.account = null;
-        ContentController.logError();
-        return;
-    }
+        rms_access_token = to;
 
-    rms_access_token = to;
-
-    try {
-        VKConstants.account = new Account(to);
-        lastAuthError = null;
-        ContentController.loggedIn();
-
-    } catch (Exception e) {
-        lastAuthError = e.toString();
-
-        Logger.l(e);
-
-        VKConstants.account = null;
-        ContentController.logError();
-    }
-}
-
-    
         try {
             VKConstants.account = new Account(to);
+            lastAuthError = null;
             ContentController.loggedIn();
+
         } catch (Exception e) {
+            lastAuthError = e.toString();
             Logger.l(e);
             VKConstants.account = null;
             ContentController.logError();
         }
     }
-    
+
     public boolean gui_cloudBorder,
             gui_reverseNames,
             gui_disableDimm,
@@ -105,12 +91,14 @@ public void tryAuth() {
             gui_slimHeader,
             gui_useDrawer,
             showReplies;
+
     public int gui_avatarCircleType,
             network_mode,
             lpSpeed,
             lpsSpeed,
             gui_photosCircleType,
             downloadMode;
+
     public String rms_access_token, customAPI, customAUTH, customPROXY, caching_folder;
     public ThemeEntry[] themes;
     public LocaleEntry[] locales;
@@ -133,7 +121,7 @@ public void tryAuth() {
     public boolean setOffline;
     public boolean vibroOnSend;
     public int sendVibroTime, keyVibroTime, notVibroTime;
-    
+
     public Config() {
         load();
     }
@@ -208,15 +196,15 @@ public void tryAuth() {
         use_caching = false;
         cache_only = false;
         caching_folder = null;
-        
+
         httpPost();
         post();
         innerPost();
     }
-    
+
     private void innerPost() {
         Localization.loadSelected(localeCode);
-        
+
         Message.LOCALE_YOU = Localization.get("j2vk.you");
         Message.LOCALE_CREATED_IT = Localization.get("j2vk.created_it");
         Message.LOCALE_CREATED_M = Localization.get("j2vk.created_m");
@@ -270,7 +258,7 @@ public void tryAuth() {
         VKObject.MONTH_NAMES[10] = Localization.get("j2vk.month10");
         VKObject.MONTH_NAMES[11] = Localization.get("j2vk.month11");
         VKObject.MONTH_NAMES[12] = Localization.get("j2vk.month12");
-        
+
         Theming.loadSelected(themeName, themeFromRMS);
     }
 
@@ -333,7 +321,7 @@ public void tryAuth() {
                 arr.put(obj);
             }
             object.put("locales", arr);
-            
+
             RmsController.saveStore("insjson3", object.toString().getBytes(Charset.current));
         } catch (Throwable e) {
             Logger.l(e);
@@ -437,7 +425,7 @@ public void tryAuth() {
             use_caching = object.optBoolean("use_caching", false);
             cache_only = object.optBoolean("cache_only", false);
             caching_folder = object.optString("caching_folder", null);
-            
+
             httpPost();
             post();
             innerPost();
@@ -492,7 +480,7 @@ public void tryAuth() {
                 break;
         }
     }
-    
+
     public void post() {
         HTTPMEClient.useFlush = useFlushUpload;
         Logger.enabled = loggerEnabled;
@@ -584,7 +572,7 @@ public void tryAuth() {
             object.put("use_caching", use_caching);
             object.put("cache_only", cache_only);
             object.put("caching_folder", caching_folder);
-            
+
             RmsController.saveStore("cfgjson3", object.toString().getBytes(Charset.current));
         } catch (Exception e) {
             Logger.l(e);
