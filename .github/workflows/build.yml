@@ -75,7 +75,8 @@ jobs:
           lines = [x for x in lines if not x.startswith(('MIDlet-Jar-URL:', 'MIDlet-Jar-Size:'))]
           Path('build/MANIFEST.MF').write_bytes(('\r\n'.join(lines) + '\r\n\r\n').encode())
           PY
-          jar cfm build/input.jar build/MANIFEST.MF -C classes . -C build/assets .
+          cp -a build/assets/. classes/
+          jar cfm build/input.jar build/MANIFEST.MF -C classes .
           {
             echo "-injars build/input.jar"
             echo "-outjars dist/latest.jar"
