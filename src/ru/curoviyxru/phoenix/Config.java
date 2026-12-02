@@ -24,6 +24,45 @@ public class Config {
 
     public static boolean hasEmojis;
 
+public static String lastAuthError = null;
+
+public void tryAuth() {
+    httpPost();
+
+    String to = rms_access_token;
+
+    if (to == null) {
+        lastAuthError = "Токен отсутствует";
+        ContentController.logout();
+        return;
+    }
+
+    to = to.trim();
+
+    if (to.length() == 0) {
+        lastAuthError = "Токен пустой";
+        VKConstants.account = null;
+        ContentController.logError();
+        return;
+    }
+
+    rms_access_token = to;
+
+    try {
+        VKConstants.account = new Account(to);
+        lastAuthError = null;
+        ContentController.loggedIn();
+
+    } catch (Exception e) {
+        lastAuthError = e.toString();
+
+        Logger.l(e);
+
+        VKConstants.account = null;
+        ContentController.logError();
+    }
+}
+
     public void tryAuth() {
         httpPost();
         String to = rms_access_token;
