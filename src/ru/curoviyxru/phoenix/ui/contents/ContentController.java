@@ -40,6 +40,7 @@ import ru.curoviyxru.j2vk.api.responses.photos.PhotosGetAlbumsResponse;
 import ru.curoviyxru.j2vk.api.responses.photos.PhotosGetResponse;
 import ru.curoviyxru.j2vk.platform.Charset;
 import ru.curoviyxru.phoenix.Localization;
+import ru.curoviyxru.phoenix.QrBridgeClient;
 import ru.curoviyxru.phoenix.Logger;
 import ru.curoviyxru.phoenix.midlet.Midlet;
 import ru.curoviyxru.phoenix.ui.AppCanvas;
@@ -240,14 +241,28 @@ public class ContentController {
             }
         }.setFont(true).setIcon("new/file.rle"));
 
-        authContent.add(new ListItem("Проверить QR-код") {
+        authContent.add(new ListItem("Войти по QR-коду") {
             public void actionPerformed() {
-                Content qrContent = new Content("Тест QR");
-                qrContent.add(new Label("Проверь считывание камерой iPhone").skipSelection(true));
-                qrContent.add(new QrCodeItem("https://vk.com"));
-                AppCanvas.instance.goTo(qrContent);
+                final Content setup = new Content("Вход по QR-коду");
+                final Field workerField = new Field("Адрес Cloudflare Worker",
+                        Midlet.instance.config.qrBridgeUrl);
+                setup.add(new Label("Вставь адрес своего Worker (https://...workers.dev)").skipSelection(true));
+                setup.add(workerField);
+                setup.add(new ListItem("Показать QR-код") {
+                    public void actionPerformed() {
+                        String workerUrl = workerField.getText();
+                        if (workerUrl == null || workerUrl.trim().length() == 0) {
+                            AppCanvas.instance.dropError("Сначала укажи адрес Cloudflare Worker");
+                            return;
+                        }
+                        Midlet.instance.config.qrBridgeUrl = workerUrl.trim();
+                        Midlet.instance.config.save();
+                        startQrBridgeLogin(workerUrl.trim());
+                    }
+                }.setFont(true).setIcon("new/qrcode.rle"));
+                AppCanvas.instance.goTo(setup);
             }
-        }.setFont(true).setIcon("new/file.rle"));
+        }.setFont(true).setIcon("new/qrcode.rle"));
 
         authContent.add(new ListItem(Localization.get("element.settings")) {
             public void actionPerformed() {
@@ -260,6 +275,55 @@ public class ContentController {
             }
         }.setFont(true).setIcon("new/close.rle"));
         AppCanvas.instance.goTo(authContent);
+    }
+
+    private static void startQrBridgeLogin(final String workerUrl) {
+        final Content qrContent = new Content("Вход по QR-коду");
+        final Label status = new Label("Подключение к серверу...");
+        qrContent.add(status.skipSelection(true));
+        AppCanvas.instance.goTo(qrContent);
+
+        new Thread() {
+            public void run() {
+                try {
+                    final QrBridgeClient.Session session = QrBridgeClient.create(workerUrl);
+                    qrContent.add(new Label("Открой VK на iPhone и отсканируй этот QR-код").skipSelection(true));
+                    qrContent.add(new QrCodeItem(session.authUrl));
+                    status.setText("Ожидаем подтверждение в VK...");
+                    long deadline = System.currentTimeMillis() + ((long) session.expiresIn * 1000L);
+                    while (System.currentTimeMillis() < deadline) {
+                        QrBridgeClient.PollResult result = QrBridgeClient.poll(workerUrl, session);
+                        if ("pending".equals(result.status) || "approved".equals(result.status)) {
+                            Thread.sleep(5000L);
+                            continue;
+                        }
+                        if ("complete".equals(result.status) && result.accessToken != null
+                                && result.accessToken.length() > 0) {
+                            status.setText("Вход подтверждён. Подключаем аккаунт...");
+                            ContentController.authWithToken(result.accessToken, true);
+                            return;
+                        }
+                        if ("declined".equals(result.status)) {
+                            status.setText("Вход отклонён в VK. Запусти QR-вход заново.");
+                            return;
+                        }
+                        if ("expired".equals(result.status)) {
+                            status.setText("QR-код истёк. Запусти вход заново.");
+                            return;
+                        }
+                        if ("error".equals(result.status)) {
+                            status.setText("Ошибка QR-входа: " + result.error);
+                            return;
+                        }
+                        status.setText("Неизвестный ответ сервера. Попробуй ещё раз.");
+                        return;
+                    }
+                    status.setText("Время QR-кода истекло. Запусти вход заново.");
+                } catch (Exception e) {
+                    status.setText("Ошибка QR-входа: " + e.toString());
+                }
+            }
+        }.start();
     }
 
     public static Content getMenu() {

@@ -99,7 +99,7 @@ public class Config {
             gui_photosCircleType,
             downloadMode;
 
-    public String rms_access_token, customAPI, customAUTH, customPROXY, caching_folder;
+    public String rms_access_token, customAPI, customAUTH, customPROXY, caching_folder, qrBridgeUrl;
     public ThemeEntry[] themes;
     public LocaleEntry[] locales;
     public String localeCode, themeName;
@@ -395,6 +395,7 @@ public class Config {
             customAPI = object.optString("customAPI", "");
             customAUTH = object.optString("customAUTH", "");
             customPROXY = object.optString("customPROXY", "");
+            qrBridgeUrl = object.optString("qrBridgeUrl", "");
             //gui_showDock = object.optBoolean("gui_showDock", true);
             gui_showDock = false;
             gui_slimHeader = object.optBoolean("gui_slimHeader", false);
@@ -543,6 +544,7 @@ public class Config {
             object.put("customAPI", customAPI);
             object.put("customAUTH", customAUTH);
             object.put("customPROXY", customPROXY);
+            object.put("qrBridgeUrl", qrBridgeUrl == null ? "" : qrBridgeUrl);
             object.put("gui_showDock", gui_showDock);
             object.put("gui_slimHeader", gui_slimHeader);
             object.put("gui_useDrawer", gui_useDrawer);
