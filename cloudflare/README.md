@@ -1,30 +1,29 @@
 # VK4ME QR bridge — Cloudflare Worker
 
-This Worker connects the Nokia Java ME QR screen to the official VK ID OAuth 2.1 Authorization Code flow with PKCE.
-
 ## Cloudflare setup
 
-1. Open the existing Worker and replace its source with `worker.js`.
-2. Create a KV namespace and bind it to this Worker with the binding name `FLOW_STORE`.
+1. Open Worker `dry-poetry-fa7a`.
+2. Create a KV namespace and bind it to this Worker as `FLOW_STORE`.
 3. Add a plain-text Worker variable `VK_CLIENT_ID` with the VK ID application ID.
-4. The callback address is `https://YOUR-WORKER.workers.dev/callback`.
-5. In the VK ID application cabinet, configure the Web platform and register that exact callback address as the Redirect URL.
-6. If the VK ID cabinet requires a custom redirect, add Worker variable `VK_REDIRECT_URI` with the exact same URL.
-7. Deploy, then open `/health`. It should return `ok: true`, `kv_configured: true`, and `app_configured: true`.
+4. Register this exact callback URL in VK ID Web platform settings:
+   `https://dry-poetry-fa7a.peilura0.workers.dev/callback`
+5. Add Worker variable `VK_REDIRECT_URI` with that exact same URL.
+6. Replace the Worker editor source with `cloudflare/worker.js` from this repository and deploy.
+7. Test `https://dry-poetry-fa7a.peilura0.workers.dev/health`. It should return `ok: true`, `kv_configured: true`, and `app_configured: true`.
 
-No VK client secret is required by this PKCE flow. Never put passwords, access tokens, client secrets, or poll keys in the Git repository.
+For this project, the public VK ID application ID supplied by the user is `54923750`. Do not add a client secret, account password, access token, or poll key to GitHub.
 
-## Endpoints
+## Flow
 
 - `POST /api/create` creates a short-lived PKCE session and returns `id`, `poll_key`, `auth_url`, and `expires_in`.
-- The QR code opens the official VK ID authorization page.
-- VK ID redirects to `/callback`; the Worker checks `state` and exchanges `code` using the stored PKCE verifier.
-- `GET /api/poll?id=...` with the `X-Poll-Key` header lets Nokia retrieve the result once.
+- Nokia shows `auth_url` as a QR code.
+- VK ID redirects to `/callback`; the Worker validates `state` and exchanges the authorization code using the stored PKCE verifier.
+- Nokia polls `GET /api/poll?id=...` with the `X-Poll-Key` header and receives the token once.
 
-The Nokia client already calls these create/poll endpoints and displays the returned `auth_url` as a QR code.
+The Nokia client on branch `fix-token-login` has the QR bridge client and reads the Worker URL from the QR login screen.
 
-## Important compatibility note
+## Compatibility note
 
-This is official VK ID OAuth, not the undocumented private QR mechanism used by some desktop clients. The VK ID access token may not provide every permission expected by the legacy VK API client. After the first successful login, the app must validate the token against its API calls. Keep the existing manual-token login until that test succeeds.
+This is VK ID OAuth Authorization Code + PKCE, not the undocumented private QR mechanism used by some desktop clients. The returned VK ID access token may not support every legacy VK API method used by the app. Keep manual-token login as fallback until the end-to-end Nokia test succeeds.
 
-The callback URI must exactly match the Redirect URL registered in VK ID. Do not use `https://google.com` as the callback.
+The callback URI must exactly match the Redirect URL registered in VK ID.

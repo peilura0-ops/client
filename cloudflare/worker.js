@@ -106,7 +106,7 @@ export default {
         authorize.searchParams.set("redirect_uri", redirectUri);
         authorize.searchParams.set("response_type", "code");
         authorize.searchParams.set("code_challenge", challenge);
-        authorize.searchParams.set("code_challenge_method", "s256");
+        authorize.searchParams.set("code_challenge_method", "S256");
         if (env.VK_SCOPE) authorize.searchParams.set("scope", String(env.VK_SCOPE));
         authorize.searchParams.set("state", state);
 
