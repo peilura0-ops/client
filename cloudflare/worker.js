@@ -40,12 +40,12 @@ function randomText(size) {
   return b64url(bytes);
 }
 
-async function vkMethod(method, params, origin) {
+async function vkMethod(env, method, params, origin) {
   const body = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null) body.set(key, String(value));
   }
-  body.set("v", DEFAULT_API_VERSION);
+  body.set("v", env.VK_API_VERSION || DEFAULT_API_VERSION);
   const headers = { "content-type": "application/x-www-form-urlencoded" };
   if (origin) headers["X-Origin"] = origin;
   const response = await fetch("https://api.vk.com/method/" + method, {
@@ -82,13 +82,13 @@ export default {
 
     if (url.pathname === "/api/create" && request.method === "POST") {
       try {
-        const anonymous = await vkMethod("auth.getAnonymToken", {
+        const anonymous = await vkMethod(env, "auth.getAnonymToken", {
           client_id: env.VK_CLIENT_ID,
           client_secret: env.VK_CLIENT_SECRET
         });
         if (!anonymous.token) throw new Error("VK did not return anonymous token");
 
-        const auth = await vkMethod("auth.getAuthCode", {
+        const auth = await vkMethod(env, "auth.getAuthCode", {
           client_id: env.VK_CLIENT_ID,
           scope: env.VK_APP_SCOPE,
           anonymous_token: anonymous.token,
@@ -138,7 +138,7 @@ export default {
       if (flow.status === "delivered") return json({ status: "delivered" });
 
       try {
-        const result = await vkMethod("auth.checkAuthCode", {
+        const result = await vkMethod(env, "auth.checkAuthCode", {
           anonymous_token: flow.anonymousToken,
           auth_hash: flow.authHash
         });

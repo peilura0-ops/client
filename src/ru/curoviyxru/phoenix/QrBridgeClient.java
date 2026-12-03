@@ -63,6 +63,7 @@ public final class QrBridgeClient {
             connection.setRequestMethod(method);
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Cache-Control", "no-store");
+            if (pollKey != null) connection.setRequestProperty("X-Poll-Key", pollKey);
             if ("POST".equals(method)) {
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
                 output = connection.openOutputStream();
@@ -71,7 +72,6 @@ public final class QrBridgeClient {
                 output.close();
                 output = null;
             }
-            if (pollKey != null) connection.setRequestProperty("X-Poll-Key", pollKey);
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) {
                 throw new Exception("Worker ответил HTTP " + code);
