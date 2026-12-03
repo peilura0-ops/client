@@ -26,7 +26,7 @@ function json(data, status = 200) {
 function base64url(bytes) {
   let binary = "";
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").split("+").join("-").split("/").join("_");
 }
 
 function randomText(size) {
@@ -107,6 +107,7 @@ export default {
         authorize.searchParams.set("response_type", "code");
         authorize.searchParams.set("code_challenge", challenge);
         authorize.searchParams.set("code_challenge_method", "s256");
+        if (env.VK_SCOPE) authorize.searchParams.set("scope", String(env.VK_SCOPE));
         authorize.searchParams.set("state", state);
 
         return json({
