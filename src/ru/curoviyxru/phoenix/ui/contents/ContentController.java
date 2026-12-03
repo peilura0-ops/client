@@ -1,4 +1,3 @@
-
 package ru.curoviyxru.phoenix.ui.contents;
 
 import java.io.InputStream;
