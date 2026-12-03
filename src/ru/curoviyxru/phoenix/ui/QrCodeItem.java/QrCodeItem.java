@@ -2,62 +2,64 @@ package ru.curoviyxru.phoenix.ui;
 
 import javax.microedition.lcdui.Graphics;
 import org.burnerwallet.transport.QrCode;
+import org.burnerwallet.transport.QrSegment;
 
-public class QrCodeItem extends PaneItem {
-
-    private QrCode qr;
+/**
+ * Locally rendered QR image. Encoded contents are never sent to a QR service.
+ */
+public final class QrCodeItem extends PaneItem {
+    private QrCode code;
+    private int scale;
+    private int side;
+    private String error;
 
     public QrCodeItem(String value) {
-        qr = QrCode.encodeText(value, QrCode.ECC_LOW);
-        height = 220;
+        setFocusable(false);
+        try {
+            code = QrCode.encodeSegments(
+                QrSegment.makeSegments(value),
+                QrCode.ECC_LOW, 1, 13, -1, true
+            );
+        } catch (Exception e) {
+            error = "QR-код слишком длинный";
+        }
     }
 
     public void updateHeight() {
-        height = 220;
+        if (code == null) {
+            height = AppCanvas.instance.normalFont.getHeight() * 2 + 12;
+            return;
+        }
+        int total = code.size + 8;
+        scale = width / total;
+        if (scale > 6) scale = 6;
+        if (scale < 1) scale = 1;
+        side = total * scale;
+        height = side + AppCanvas.instance.perLineSpace * 2;
     }
 
     public void paint(Graphics g, int paintY, int paintX) {
-        if (qr == null) {
+        updateHeight();
+        if (code == null) {
+            g.setColor(0x000000);
+            g.setFont(AppCanvas.instance.normalFont);
+            g.drawString(error == null ? "QR недоступен" : error,
+                x + paintX + width / 2, y + paintY + 4,
+                Graphics.TOP | Graphics.HCENTER);
             return;
         }
-
-        int modules = qr.size + 8;
-        int availableWidth = width - 16;
-        int availableHeight = height - 16;
-
-        int scale = availableWidth / modules;
-        int verticalScale = availableHeight / modules;
-
-        if (verticalScale < scale) {
-            scale = verticalScale;
-        }
-
-        if (scale > 5) {
-            scale = 5;
-        }
-
-        if (scale < 1) {
-            scale = 1;
-        }
-
-        int side = modules * scale;
-        int left = x + paintX + (width - side) / 2;
-        int top = y + paintY + (height - side) / 2;
-
+        int left = (width - side) / 2;
+        int top = AppCanvas.instance.perLineSpace;
+        int originX = x + paintX + left;
+        int originY = y + paintY + top;
         g.setColor(0xFFFFFF);
-        g.fillRect(left, top, side, side);
-
+        g.fillRect(originX, originY, side, side);
         g.setColor(0x000000);
-
-        for (int row = 0; row < qr.size; row++) {
-            for (int col = 0; col < qr.size; col++) {
-                if (qr.getModule(col, row)) {
-                    g.fillRect(
-                        left + (col + 4) * scale,
-                        top + (row + 4) * scale,
-                        scale,
-                        scale
-                    );
+        for (int yy = 0; yy < code.size; yy++) {
+            for (int xx = 0; xx < code.size; xx++) {
+                if (code.getModule(xx, yy)) {
+                    g.fillRect(originX + (xx + 4) * scale,
+                        originY + (yy + 4) * scale, scale, scale);
                 }
             }
         }
