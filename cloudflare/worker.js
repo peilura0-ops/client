@@ -73,6 +73,7 @@ export default {
       const flow = await getFlow(env, id);
       if (!flow || flow.status !== "pending") return new Response("Сеанс входа истёк. Создайте новый QR-код.", { status: 410 });
       const redirectUri = url.origin + "/callback";
+      await env.FLOW_STORE.put("state:" + flow.state, id, { expirationTtl: FLOW_TTL });
       const auth = new URL("https://id.vk.ru/authorize");
       auth.searchParams.set("response_type", "code");
       auth.searchParams.set("client_id", env.VK_CLIENT_ID);
@@ -101,16 +102,16 @@ export default {
         return new Response("Сеанс входа не найден или истёк. Создайте новый QR-код.", { status: 410 });
       }
 
-      const tokenUrl = new URL("https://id.vk.ru/oauth2/auth");
-      tokenUrl.searchParams.set("grant_type", "authorization_code");
-      tokenUrl.searchParams.set("redirect_uri", url.origin + "/callback");
-      tokenUrl.searchParams.set("client_id", env.VK_CLIENT_ID);
-      tokenUrl.searchParams.set("code_verifier", flow.verifier);
-      tokenUrl.searchParams.set("state", flow.state);
-      tokenUrl.searchParams.set("device_id", deviceId);
+      const tokenUrl = "https://id.vk.ru/oauth2/auth";
       const body = new URLSearchParams();
+      body.set("grant_type", "authorization_code");
       body.set("code", code);
-      const tokenResponse = await fetch(tokenUrl.toString(), {
+      body.set("code_verifier", flow.verifier);
+      body.set("redirect_uri", url.origin + "/callback");
+      body.set("client_id", env.VK_CLIENT_ID);
+      body.set("device_id", deviceId);
+      body.set("state", flow.state);
+      const tokenResponse = await fetch(tokenUrl, {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: body.toString()
