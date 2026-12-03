@@ -9,7 +9,7 @@ const FLOW_TTL = 600;
 function b64url(bytes) {
   let binary = "";
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 async function randomText(size) {
@@ -102,16 +102,16 @@ export default {
         return new Response("Сеанс входа не найден или истёк. Создайте новый QR-код.", { status: 410 });
       }
 
-      const tokenUrl = "https://id.vk.ru/oauth2/auth";
+      const tokenUrl = new URL("https://id.vk.ru/oauth2/auth");
+      tokenUrl.searchParams.set("grant_type", "authorization_code");
+      tokenUrl.searchParams.set("code_verifier", flow.verifier);
+      tokenUrl.searchParams.set("redirect_uri", url.origin + "/callback");
+      tokenUrl.searchParams.set("client_id", env.VK_CLIENT_ID);
+      tokenUrl.searchParams.set("device_id", deviceId);
+      tokenUrl.searchParams.set("state", flow.state);
       const body = new URLSearchParams();
-      body.set("grant_type", "authorization_code");
       body.set("code", code);
-      body.set("code_verifier", flow.verifier);
-      body.set("redirect_uri", url.origin + "/callback");
-      body.set("client_id", env.VK_CLIENT_ID);
-      body.set("device_id", deviceId);
-      body.set("state", flow.state);
-      const tokenResponse = await fetch(tokenUrl, {
+      const tokenResponse = await fetch(tokenUrl.toString(), {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: body.toString()
