@@ -4,9 +4,7 @@ import javax.microedition.lcdui.Graphics;
 import org.burnerwallet.transport.QrCode;
 import org.burnerwallet.transport.QrSegment;
 
-/**
- * Locally rendered QR image. Encoded contents are never sent to a QR service.
- */
+/** Locally rendered QR image. */
 public final class QrCodeItem extends PaneItem {
     private QrCode code;
     private int scale;
@@ -16,10 +14,7 @@ public final class QrCodeItem extends PaneItem {
     public QrCodeItem(String value) {
         setFocusable(false);
         try {
-            code = QrCode.encodeSegments(
-                QrSegment.makeSegments(value),
-                QrCode.ECC_LOW, 1, 13, -1, true
-            );
+            code = QrCode.encodeSegments(QrSegment.makeSegments(value), QrCode.ECC_LOW, 1, 13, -1, true);
         } catch (Exception e) {
             error = "QR-код слишком длинный";
         }
