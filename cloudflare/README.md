@@ -1,31 +1,33 @@
-# VK4ME QR bridge (Cloudflare Worker)
+# VK4ME desktop-style QR login bridge
 
-This is the temporary OAuth 2.1 + PKCE bridge for the Nokia Java ME client.
+This Worker implements the QR sequence used by a desktop VK client:
+1. `auth.getAnonymToken`
+2. `auth.getAuthCode` (returns the URL to encode as QR)
+3. `auth.checkAuthCode` polling until approved/declined/expired
 
-## Cloudflare setup
+It deliberately does **not** embed VK Messenger's private app credentials. Configure your own VK application's credentials as Cloudflare settings.
+
+## Cloudflare configuration
 
 1. Create a Cloudflare Worker and paste `worker.js`.
-2. Create a KV namespace and bind it to the Worker as `FLOW_STORE`.
-3. Add a Worker variable `VK_CLIENT_ID` with the VK ID app ID.
-4. Deploy the Worker. Open `https://YOUR-WORKER.workers.dev/health`; it should return `{"ok":true,...}`.
-5. In the VK ID app settings, set the exact Redirect URL to:
-   `https://YOUR-WORKER.workers.dev/callback`
-   Use the actual deployed hostname, not the example hostname.
-6. Keep the Worker URL private only insofar as convenient; the poll key is a per-login secret and must never be committed.
+2. Create a KV namespace and bind it as `FLOW_STORE`.
+3. Add Worker variables:
+   - `VK_CLIENT_ID`: your VK application ID
+   - `VK_APP_SCOPE`: the numeric scope permitted for that application
+4. Add a Worker Secret:
+   - `VK_CLIENT_SECRET`: the secret for your own VK application
+   - Never put this value in GitHub, the JAR/JAD, chat messages, or a QR code.
+5. Deploy and open `https://YOUR-WORKER.workers.dev/health`. It should return `ok: true`.
 
-## Flow
+## API used by the Nokia client
 
-- Nokia will POST to `/api/create`; it receives a one-time flow ID, poll key, and QR URL.
-- The iPhone scans the QR URL, which redirects to the official VK ID authorization page.
-- VK ID returns to `/callback`; the Worker validates state and exchanges the code using PKCE.
-- Nokia polls `/api/poll?id=...` with the `X-Poll-Key` header and receives the temporary token result.
+- POST `/api/create` returns `id`, `poll_key`, `auth_url`, `expires_in`.
+- Nokia renders `auth_url` as a QR code.
+- GET `/api/poll?id=...` with header `X-Poll-Key: ...` returns `pending`, `approved`, `declined`, `expired`, or (after approval) `complete` with `access_token`.
+- Poll every 4–5 seconds. The client must stop polling on any terminal status.
 
-The Worker stores the pending verifier and the completed token response in KV with short expirations. The completed response is delivered to the Nokia client and then marked delivered. Do not log request headers or token responses.
+## Important compatibility note
 
-## Important
+This is the desktop-style VK API flow, not VK ID's public OAuth 2.1 PKCE flow. The relevant `auth.*` methods are not documented as a stable public login API and VK may reject an app ID, app type, secret, or scope. The Worker does not claim compatibility until tested with the user's own VK application. Do not deploy or enter credentials if the VK developer cabinet does not explicitly provide the needed application secret and scope.
 
-- This Worker source is a backend component, not yet connected to the Java ME client.
-- Do not use `https://google.com` as the callback. Replace it with the deployed Worker callback URL in VK ID settings.
-- VK ID app platform/redirect settings must permit the chosen web redirect. If VK rejects it, follow the exact platform requirements shown in the VK ID cabinet.
-- Keep the existing manual token login until the Nokia-side polling and token validation are built and tested.
-- Never put a VK service key, client secret, access token, or poll key in the Git repository.
+The Java ME app is not yet connected to these endpoints. Keep the existing manual token login until the Nokia-side network calls and token validation are implemented and tested.
