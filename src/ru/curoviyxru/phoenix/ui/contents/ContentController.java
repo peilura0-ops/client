@@ -1,3 +1,4 @@
+
 package ru.curoviyxru.phoenix.ui.contents;
 
 import java.io.InputStream;
@@ -43,6 +44,7 @@ import ru.curoviyxru.phoenix.Localization;
 import ru.curoviyxru.phoenix.Logger;
 import ru.curoviyxru.phoenix.midlet.Midlet;
 import ru.curoviyxru.phoenix.ui.AppCanvas;
+import ru.curoviyxru.phoenix.ui.QrCodeItem;
 import ru.curoviyxru.phoenix.ui.AttachmentView;
 import ru.curoviyxru.phoenix.ui.UserAudioView;
 import ru.curoviyxru.phoenix.ui.Content;
@@ -114,7 +116,7 @@ public class ContentController {
     public static void showCaptchaWindow(String img, final String sid, final String login, final String password, final boolean rememberMe, final String tfaCode) {
         PopupMenu captchaContent = new PopupMenu();
         captchaContent.setTitle(Localization.get("title.CAPTCHA"));
-        final Field CF = new Field(Localization.get("element.CAPTCHACode")); //.setConstrains(TextField.SENSITIVE | TextField.NON_PREDICTIVE);
+        final Field CF = new Field(Localization.get("element.CAPTCHACode"));
         captchaContent.add(new ImageItem(null, img, false, 130, 50).setAlign(Graphics.HCENTER).doNotCircle(true));
         captchaContent.add(CF);
         captchaContent.add(new PopupButton(Localization.get("action.confirm")) {
@@ -135,19 +137,13 @@ public class ContentController {
         PopupMenu tfaContent = new PopupMenu();
         tfaContent.setTitle(Localization.get("title.2FA"));
         final Field TF = new Field(Localization.get("element.2FACode"));
-        tfaContent.add(TF); //.setConstrains(TextField.NUMERIC | TextField.SENSITIVE | TextField.NON_PREDICTIVE));
+        tfaContent.add(TF);
         tfaContent.add(new PopupButton(Localization.get("action.confirm")) {
             public void actionPerformed() {
                 AppCanvas.instance.closePopup();
                 auth(true, null, null, login, password, rememberMe, TF.getText());
             }
         });
-//        tfaContent.add(new PopupButton(Localization.get("action.sendSMS")) {
-//            public void actionPerformed() {
-//                AppCanvas.instance.closePopup();
-//                auth(true, null, null, login, password, rememberMe, TF.getText());
-//            }
-//        });
         tfaContent.add(new PopupButton(Localization.get("action.cancel")) {
             public void actionPerformed() {
                 AppCanvas.instance.closePopup();
@@ -178,7 +174,7 @@ public class ContentController {
             auth(true, null, null, LF.getText(), PF.getText(), RM.marked(), null);
         }
     }
-    
+
     public static void loginTokenFile(Content authContent, final boolean rememberMe) {
         AppCanvas.instance.goTo(new FilePicker(false, authContent) {
             public void filePicked(final String path) {
@@ -199,7 +195,7 @@ public class ContentController {
             }
         });
     }
-    
+
     public static void showAuthWindow() {
         menu = null;
 
@@ -210,7 +206,7 @@ public class ContentController {
         final PasswordField PF = new PasswordField(Localization.get("element.password"));
         final ListItem RM = (ListItem) new ListItem(Localization.get("element.rememberPassword"), ListItem.CHECK);
         final ListItem TKN = (ListItem) new ListItem(Localization.get("element.loginWithToken"), ListItem.CHECK);
-        authContent.add(LF); //.setConstrains(TextField.SENSITIVE | TextField.NON_PREDICTIVE));
+        authContent.add(LF);
         authContent.add(PF);
         authContent.add(RM);
         authContent.add(TKN);
@@ -236,14 +232,24 @@ public class ContentController {
                         });
                         break;
                 }
-                
             }
         }.setFont(true).setIcon("new/exit-to-app.rle"));
+
         authContent.add(new ListItem(Localization.get("element.loginTokenFile")) {
             public void actionPerformed() {
                 ContentController.loginTokenFile(authContent, RM.marked());
             }
         }.setFont(true).setIcon("new/file.rle"));
+
+        authContent.add(new ListItem("Проверить QR-код") {
+            public void actionPerformed() {
+                Content qrContent = new Content("Тест QR");
+                qrContent.add(new Label("Проверь считывание камерой iPhone").skipSelection(true));
+                qrContent.add(new QrCodeItem("https://vk.com"));
+                AppCanvas.instance.goTo(qrContent);
+            }
+        }.setFont(true).setIcon("new/file.rle"));
+
         authContent.add(new ListItem(Localization.get("element.settings")) {
             public void actionPerformed() {
                 ContentController.showSettings(authContent, false);
@@ -278,11 +284,6 @@ public class ContentController {
                 showConversations(menu, null, 0);
             }
         }.setIcon("new/email.rle").ignoreUnreadBackground(true));
-//        menu.add(new ListItem(Localization.get("element.notifications"), ListItem.UNREAD) {
-//            public void actionPerformed() {
-//                showNotifications(menu);
-//            }
-//        }.setIcon("new/bell.rle").ignoreUnreadBackground(true));
         menu.add(new ListItem(Localization.get("element.myFriends"), ListItem.UNREAD) {
             public void actionPerformed() {
                 showFriends(menu, VKConstants.account.getId());
@@ -380,17 +381,17 @@ public class ContentController {
 
     public static void showTracks(final Content parent, final long id) {
         AppCanvas.instance.goTo(new ScrollContent(VKConstants.account.getId() == id ? Localization.get("title.myMusic") : Localization.get("title.usersMusic", (PageStorage.get(id) != null ? PageStorage.get(id).getMessageTitle(UsersGet.GEN) : Localization.get("general.unknownUser"))), true) {
-			{
-				final Content p = this;
-				rightSoft.add(new PopupButton(Localization.get("action.goToPlayer")) {
-					public void actionPerformed() {
-						showPlayer(p);
-		                AppCanvas.instance.closePopup();
-					}
-				}.setIcon("new/music-note.rle"));
-			}
-        	
-        	public void process() {
+            {
+                final Content p = this;
+                rightSoft.add(new PopupButton(Localization.get("action.goToPlayer")) {
+                    public void actionPerformed() {
+                        showPlayer(p);
+                        AppCanvas.instance.closePopup();
+                    }
+                }.setIcon("new/music-note.rle"));
+            }
+
+            public void process() {
                 AppCanvas.instance.setProgress(true);
                 boolean empty = next == null;
                 if (empty) {
@@ -399,7 +400,7 @@ public class ContentController {
                 }
 
                 next = new Integer(((Integer) next).intValue() + 1);
-                
+
                 int offset = ((Integer) next).intValue() * 20;
                 final AudioGetResponse rr = (AudioGetResponse) new AudioGet().setOwnerId(id).setCount(20).setOffset(offset).execute();
                 if (rr != null && rr.hasItems()) {
@@ -409,7 +410,6 @@ public class ContentController {
 
                     for (int i1 = 0; i1 < rr.items.length; i1++) {
                         final Audio u = rr.items[i1];
-                        //todo slim style setting
                         add(getTrackItem(u, size(), id));
                     }
                 } else {
@@ -431,7 +431,7 @@ public class ContentController {
 
         AppCanvas.instance.goTo(new PageContent(p.getId()).parent(parent));
     }
-    
+
     public static void showPhotos(final long owner, final int album, Content parent) {
         final ScrollContent sContent = (ScrollContent) new ScrollContent(Localization.get("title.photos"), true) {
             public void process() {
@@ -463,14 +463,9 @@ public class ContentController {
                 AppCanvas.instance.setProgress(false);
             }
         }.parent(parent);
-//        sContent.rightSoft.add(new PopupButton(Localization.get("action.showRequests")) {
-//            public void actionPerformed() {
-//                AppCanvas.instance.closePopup();
-//            }
-//        }.setIcon("new/refresh.rle"));
         AppCanvas.instance.goTo(sContent);
     }
-    
+
     public static void showAlbums(final long owner, Content parent) {
         final ScrollContent sContent = (ScrollContent) new ScrollContent(Localization.get("title.albums"), true) {
             public void process() {
@@ -502,14 +497,9 @@ public class ContentController {
                 AppCanvas.instance.setProgress(false);
             }
         }.parent(parent);
-//        sContent.rightSoft.add(new PopupButton(Localization.get("action.showRequests")) {
-//            public void actionPerformed() {
-//                AppCanvas.instance.closePopup();
-//            }
-//        }.setIcon("new/refresh.rle"));
         AppCanvas.instance.goTo(sContent);
     }
-    
+
     public static void showDocs(Content parent) {
         final ScrollContent sContent = (ScrollContent) new ScrollContent(Localization.get("title.docs"), true) {
             public void process() {
@@ -541,11 +531,6 @@ public class ContentController {
                 AppCanvas.instance.setProgress(false);
             }
         }.parent(parent);
-//        sContent.rightSoft.add(new PopupButton(Localization.get("action.showRequests")) {
-//            public void actionPerformed() {
-//                AppCanvas.instance.closePopup();
-//            }
-//        }.setIcon("new/refresh.rle"));
         AppCanvas.instance.goTo(sContent);
     }
 
@@ -568,7 +553,6 @@ public class ContentController {
 
                     for (int i1 = 0; i1 < rr.users.length; i1++) {
                         final User u = rr.users[i1];
-                        //todo slim style setting
                         add(getUserButton(u, false, false, true, false, this));
                     }
                 } else {
@@ -581,14 +565,9 @@ public class ContentController {
                 AppCanvas.instance.setProgress(false);
             }
         }.parent(parent);
-//        sContent.rightSoft.add(new PopupButton(Localization.get("action.showRequests")) {
-//            public void actionPerformed() {
-//                AppCanvas.instance.closePopup();
-//            }
-//        }.setIcon("new/refresh.rle"));
         AppCanvas.instance.goTo(sContent);
     }
-    
+
     public static void showFriends(Content parent, final long id) {
         final ScrollContent sContent = (ScrollContent) new ScrollContent(VKConstants.account.getId() == id ? Localization.get("title.myFriends") : Localization.get("title.usersFriends", (PageStorage.get(id) != null ? PageStorage.get(id).getMessageTitle(UsersGet.GEN) : Localization.get("general.unknownUser"))), true) {
             public void process() {
@@ -608,7 +587,6 @@ public class ContentController {
 
                     for (int i1 = 0; i1 < rr.users.length; i1++) {
                         final User u = rr.users[i1];
-                        //todo slim style setting
                         add(getUserButton(u, false, false, true, false, this));
                     }
                 } else {
@@ -633,7 +611,7 @@ public class ContentController {
                 showFriendsRequests(sContent, true);
             }
         }.setIcon("new/account-arrow-right.rle"));
-        
+
         AppCanvas.instance.goTo(sContent);
     }
 
@@ -647,7 +625,7 @@ public class ContentController {
                 }
 
                 next = new Integer(((Integer) next).intValue() + 1);
-                
+
                 System.out.println(((Integer) next).intValue() + " ");
 
                 final GroupsGetResponse rr = (GroupsGetResponse) new GroupsGet(id, 5, ((Integer) next).intValue() * 5).setFilter("groups,publics,events").execute();
@@ -658,7 +636,6 @@ public class ContentController {
 
                     for (int i1 = 0; i1 < rr.groups.length; i1++) {
                         final Group u = rr.groups[i1];
-                        //todo slim style setting
                         add(getUserButton(u, false, false, true, false, this));
                     }
                 } else {
@@ -685,7 +662,6 @@ public class ContentController {
         }
     }
 
-    //todo slim style
     public static ListItem getUserButton(final Page u, boolean short1, boolean bold, boolean desc, boolean dontNeedStatus, final Content backContent) {
         return (ListItem) new ListItem(short1 ? u.getMessageTitle() : u.getName()) {
             public void actionPerformed() {
@@ -701,7 +677,6 @@ public class ContentController {
                 .setCornerIcon(getStatusIcon(u));
     }
 
-    //TODO: merge with Page.getStatusChar
     public static int getStatusIcon(Page p) {
         if (p == null || p.isGroup) {
             return 0;
@@ -762,7 +737,7 @@ public class ContentController {
     }
 
     static void showNotifications(Content parent) {
-        AppCanvas.instance.goTo(new NotificationsContent().parent(parent)); //TODO: add caching?
+        AppCanvas.instance.goTo(new NotificationsContent().parent(parent));
     }
 
     public static void showComments(Content parent, final Post post, final Comment comment) {
@@ -790,12 +765,8 @@ public class ContentController {
         showErrorWindow();
     }
 
-    //TODO: rewrite to popups
     private static void showErrorWindow() {
         final Content content1 = new Content(Localization.get("title.authError"));
-        //ImageItem ii = new ImageItem(RenderUtil.resizeImage(RImageCache.loadImage("new/big-error.png"), Math.min(AppCanvas.instance.getWidth() / 2, AppCanvas.instance.getHeight() / 2)));
-        //ii.align = Graphics.HCENTER;
-        //content.add(ii);
         content1.add(new Label(Localization.get("element.authError")));
         content1.add(new ListItem(Localization.get("action.tryAgain")) {
             public void actionPerformed() {
@@ -833,11 +804,10 @@ public class ContentController {
         }
         ConversationList.instance.updateTitle();
         if (menu != null && menu.size() >= 3) {
-            //item.setIcons(ConversationList.instance.unread.size() > 0 ? "4dN.png" : "4d.png", null); TODO
             ((ListItem) menu.at(2)).setTimestamp(PageContent.count(Math.min(9999, ConversationList.instance.unread.size())));
         }
     }
-    
+
     public static void showPlayer(Content parent) {
         AppCanvas.instance.goTo(PlayerContent.get().parent(parent));
     }
