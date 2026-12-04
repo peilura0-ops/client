@@ -831,6 +831,10 @@ public class ContentController {
     private static void showErrorWindow() {
         final Content content1 = new Content(Localization.get("title.authError"));
         content1.add(new Label(Localization.get("element.authError")));
+        String authDetail = Midlet.instance.config.lastAuthError;
+        if (authDetail != null && authDetail.length() > 0) {
+            content1.add(new Label(authDetail));
+        }
         content1.add(new ListItem(Localization.get("action.tryAgain")) {
             public void actionPerformed() {
                 new Thread() {
