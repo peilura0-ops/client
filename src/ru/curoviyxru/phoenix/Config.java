@@ -3,6 +3,8 @@ package ru.curoviyxru.phoenix;
 import org.json.me.JSONArray;
 import org.json.me.JSONObject;
 import ru.curoviyxru.j2vk.LongPoll;
+import ru.curoviyxru.j2vk.HTTPClient;
+import ru.curoviyxru.j2vk.api.requests.users.UsersGet;
 import ru.curoviyxru.j2vk.VKConstants;
 import ru.curoviyxru.j2vk.api.objects.Account;
 import ru.curoviyxru.j2vk.api.objects.attachments.Comment;
@@ -48,6 +50,7 @@ public class Config {
         rms_access_token = to;
 
         try {
+            checkTokenWithVkApi(to);
             VKConstants.account = new Account(to);
             lastAuthError = null;
             ContentController.loggedIn();
@@ -57,6 +60,45 @@ public class Config {
             Logger.l(e);
             VKConstants.account = null;
             ContentController.logError();
+        }
+    }
+
+    /**
+     * Checks a supplied token with users.get before creating the legacy Account.
+     * The raw response and token are never written to the log or UI.
+     */
+    private void checkTokenWithVkApi(String token) throws Exception {
+        UsersGet request = new UsersGet();
+        request.setToken(token);
+        String raw = HTTPClient.makeResponseUnsafe(request);
+        if (raw == null || raw.length() == 0) {
+            throw new Exception("VK API: пустой ответ на users.get");
+        }
+
+        JSONObject json;
+        try {
+            json = new JSONObject(raw);
+        } catch (Exception e) {
+            throw new Exception("VK API: ответ users.get не является JSON");
+        }
+
+        JSONObject error = json.optJSONObject("error");
+        if (error != null) {
+            int code = error.optInt("error_code");
+            String message = error.optString("error_msg", "ошибка без описания");
+            if (message != null) message = message.replace(token, "[скрыто]");
+            throw new Exception("VK API users.get: код " + code + ", " + message);
+        }
+
+        String errorText = json.optString("error_description", "");
+        if (errorText != null && errorText.length() > 0) {
+            errorText = errorText.replace(token, "[скрыто]");
+            throw new Exception("VK API users.get: " + errorText);
+        }
+
+        JSONArray users = json.optJSONArray("response");
+        if (users == null || users.length() == 0) {
+            throw new Exception("VK API users.get: ответ получен, но пользователь не найден");
         }
     }
 
