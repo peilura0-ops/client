@@ -76,6 +76,39 @@ export default {
       });
     }
 
+    // One-time diagnostic: checks whether this app's own VK credentials
+    // are accepted by VK's QR-auth API. Never returns or logs the anonymous token.
+    if (url.pathname === "/api/test-vk" && request.method === "POST") {
+      if (!env.VK_CLIENT_SECRET) {
+        return json({ ok: false, error: "VK_CLIENT_SECRET is not configured" }, 400);
+      }
+      try {
+        const form = new URLSearchParams();
+        form.set("v", "5.199");
+        form.set("client_id", String(env.VK_CLIENT_ID || ""));
+        form.set("client_secret", String(env.VK_CLIENT_SECRET));
+        const response = await fetch("https://api.vk.com/method/auth.getAnonymToken", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: form.toString()
+        });
+        const data = await response.json();
+        if (data && data.response && data.response.token) {
+          return json({ ok: true, method: "auth.getAnonymToken", accepted: true });
+        }
+        const err = data && data.error ? data.error : {};
+        return json({
+          ok: false,
+          method: "auth.getAnonymToken",
+          accepted: false,
+          vk_error_code: Number(err.error_code) || null,
+          vk_error: String(err.error_msg || "VK did not return an anonymous token").slice(0, 180)
+        }, 200);
+      } catch (_) {
+        return json({ ok: false, method: "auth.getAnonymToken", error: "Network or response error" }, 502);
+      }
+    }
+
     if (!env.FLOW_STORE || !env.VK_CLIENT_ID) {
       return json({ error: "Worker configuration incomplete: bind FLOW_STORE and set VK_CLIENT_ID" }, 500);
     }
