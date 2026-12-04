@@ -206,17 +206,13 @@ export default {
         return json({ error: "Unauthorized" }, 401);
       }
 
+      // Keep the completed result available for the whole short result TTL.
+      // If a MIDP request is interrupted after the server responds, the next
+      // poll can safely receive the same result instead of getting "delivered".
       if (flow.status === "complete" && flow.accessToken) {
-        const accessToken = flow.accessToken;
-        flow.status = "delivered";
-        delete flow.accessToken;
-        delete flow.pollKey;
-        delete flow.state;
-        await writeFlow(env, id, flow, 30);
-        return json({ status: "complete", access_token: accessToken });
+        return json({ status: "complete", access_token: flow.accessToken });
       }
 
-      if (flow.status === "delivered") return json({ status: "delivered" });
       if (flow.status === "error") return json({ status: "error", error: flow.error || "VK ID authorization failed" });
       return json({ status: "pending" });
     }
