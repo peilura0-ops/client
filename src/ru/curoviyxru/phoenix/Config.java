@@ -85,12 +85,13 @@ public class Config {
         JSONObject error = json.optJSONObject("error");
         if (error != null) {
             int code = error.optInt("error_code");
-            String message = error.optString("error_msg", "ошибка без описания");
+            String message = error.optString("error_msg");
+            if (message == null || message.length() == 0) message = "ошибка без описания";
             if (message != null) message = message.replace(token, "[скрыто]");
             throw new Exception("VK API users.get: код " + code + ", " + message);
         }
 
-        String errorText = json.optString("error_description", "");
+        String errorText = json.optString("error_description");
         if (errorText != null && errorText.length() > 0) {
             errorText = errorText.replace(token, "[скрыто]");
             throw new Exception("VK API users.get: " + errorText);
