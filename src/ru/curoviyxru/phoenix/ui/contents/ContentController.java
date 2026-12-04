@@ -244,6 +244,24 @@ public class ContentController {
                 ContentController.showSettings(authContent, false);
             }
         }.setFont(true).setIcon("new/cog.rle"));
+        authContent.add(new ListItem("Проверить прямой возврат VK ID") {
+            public void actionPerformed() {
+                try {
+                    boolean mustExit = Midlet.instance.platformRequest("vk54923750://vk.ru/blank.html");
+                    AppCanvas.instance.dropMessage("Проверка адреса VK ID",
+                            mustExit
+                            ? "Телефон принял адрес. Для его открытия Java-приложение должно завершиться."
+                            : "Запрос передан системе. Проверь, открылось ли приложение или браузер.");
+                    if (mustExit) {
+                        Midlet.instance.exit();
+                    }
+                } catch (Exception e) {
+                    AppCanvas.instance.dropMessage("Прямой возврат не поддерживается",
+                            "Nokia не смогла открыть адрес vk54923750://. Ошибка: " + e.toString());
+                }
+            }
+        }.setFont(true).setIcon("new/open-in-browser.rle"));
+
         authContent.add(new ListItem(Localization.get("action.quit")) {
             public void actionPerformed() {
                 Midlet.instance.exit();
