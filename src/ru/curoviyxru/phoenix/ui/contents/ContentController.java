@@ -151,25 +151,58 @@ public class ContentController {
     }
 
     public static void authWithToken(final String token, final boolean rememberMe) {
+        final String cleanToken = token == null ? "" : token.trim();
+
+        if (cleanToken.length() == 0) {
+            AppCanvas.instance.dropError("Токен не введён");
+            return;
+        }
+
         Midlet.instance.config.httpPost();
         AppCanvas.instance.setProgress(true);
         new Thread() {
             public void run() {
-                Midlet.instance.config.rms_access_token = token;
-                if (rememberMe) {
+                try {
+                    Midlet.instance.config.rms_access_token = cleanToken;
+                    VKConstants.account = null;
+                    Midlet.instance.config.tryAuth();
+
+                    if (VKConstants.account != null) {
+                        if (rememberMe) {
+                            Midlet.instance.config.saveToken();
+                        }
+                    } else {
+                        Midlet.instance.config.rms_access_token = null;
+                        Midlet.instance.config.saveToken();
+                    }
+                } catch (Throwable e) {
+                    Logger.l(e);
+                    Midlet.instance.config.rms_access_token = null;
                     Midlet.instance.config.saveToken();
+                    AppCanvas.instance.dropError("Не удалось проверить токен");
+                } finally {
+                    AppCanvas.instance.setProgress(false);
                 }
-                Midlet.instance.config.tryAuth();
-                AppCanvas.instance.setProgress(false);
             }
         }.start();
     }
 
     public static void authorize(final Field LF, PasswordField PF, final ListItem RM, ListItem TKN) {
+        String loginOrToken = LF.getText() == null ? "" : LF.getText().trim();
+
         if (TKN.marked()) {
-            authWithToken(LF.getText(), RM.marked());
+            if (loginOrToken.length() == 0) {
+                AppCanvas.instance.dropError("Введите токен");
+                return;
+            }
+            authWithToken(loginOrToken, RM.marked());
         } else {
-            auth(true, null, null, LF.getText(), PF.getText(), RM.marked(), null);
+            String password = PF.getText();
+            if (loginOrToken.length() == 0 || password == null || password.length() == 0) {
+                AppCanvas.instance.dropError("Введите логин и пароль");
+                return;
+            }
+            auth(true, null, null, loginOrToken, password, RM.marked(), null);
         }
     }
 
